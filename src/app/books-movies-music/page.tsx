@@ -769,6 +769,14 @@ const tvByYear: Record<string, any[]> = {
       rating: 9.3,
       comment: '「我们听到的一切都只是观点，不是事实；我们看到的一切都只是视角，不是真相。」',
     },
+    {
+      title: 'IT狂人 The IT Crowd1 ',
+      cover: '/images/drama/IT狂人.webp',
+      year: 2006,
+      info: '喜剧',
+      rating: 9.7,
+      comment: '「Have you tried turning it off and on again?」',
+    },
   ],
   2025: [
     {
