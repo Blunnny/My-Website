@@ -19,23 +19,30 @@ interface Props {
   }
 }
 
+function decodeSlugPart(part: string) {
+  let current = part
+  // 静态导出时参数可能被重复编码，循环解码直到得到原始路径
+  for (let i = 0; i < 3; i++) {
+    try {
+      const decoded = decodeURIComponent(current)
+      if (decoded === current) break
+      current = decoded
+    } catch {
+      break
+    }
+  }
+  return current
+}
+
 function decodeSlug(slug: string[] | string) {
   const parts = Array.isArray(slug) ? slug : [slug]
-  return parts
-    .map((part) => {
-      try {
-        return decodeURIComponent(part)
-      } catch {
-        return part
-      }
-    })
-    .join('/')
+  return parts.map(decodeSlugPart).join('/')
 }
 
 export async function generateStaticParams() {
   const slugs = await getAllBlogSlugs()
   return slugs.map((slug) => ({
-    // output: export 会按请求路径匹配参数；中文路径需要编码后才能对上
+    // 开发环境会按编码后的请求路径匹配参数
     slug: slug.split('/').map((part) => encodeURIComponent(part)),
   }))
 }

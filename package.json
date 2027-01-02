@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "postbuild": "node scripts/decode-export-paths.js",
     "start": "next start",
     "lint": "next lint"
   },
