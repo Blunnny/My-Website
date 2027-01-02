@@ -23,12 +23,6 @@ export function BlogCard({ blog, titleAs }: { blog: BlogType, titleAs?: keyof JS
             </span>
           </>
         )}
-        {blog.readingTime && (
-          <>
-            <span className="text-muted-foreground/40">·</span>
-            <span>约 {blog.readingTime} 分钟</span>
-          </>
-        )}
       </Card.Eyebrow>
       <Card.Description>{blog.description}</Card.Description>
       <Card.Cta>Read blog</Card.Cta>

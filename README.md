@@ -102,8 +102,8 @@ pnpm start
 ### 博客内容与图片管理
 
 - 文章内容
-  - 所有博客文章位于 `src/content/blog` 目录（支持子目录，例如 `collect/` 用于转载文章）  
-  - 文章文件名与访问路径一一对应，例如 `CPA-Audit-Special-Considerations.mdx` 对应 `/blogs/CPA-Audit-Special-Considerations`
+  - 所有博客文章位于 `src/content/blog` 目录，并按三个模块分开放：`我的博客/`、`文章收藏/`、`学习资料/`
+  - 模块下面再按分类分子目录。文章访问路径不包含模块文件夹名，例如 `我的博客/essays/About-Gaoqi.mdx` 对应 `/blogs/essays/About-Gaoqi`；`文章收藏/` 下的文章仍使用 `/blogs/collect/...`
   - 列表页只依赖 Frontmatter 中的元信息，正文内容通过 MDX 单独编译渲染
 
 - 图片存放

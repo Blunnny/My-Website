@@ -3,16 +3,23 @@ import type { BlogType } from '@/lib/blogs'
 export const COLLECT_TAG = '好文转载'
 export const ALL = '全部'
 
-export type PrimaryCategory = '我的博客' | '文章收藏'
-export const primaryCategories: PrimaryCategory[] = ['我的博客', '文章收藏']
+export type PrimaryCategory = '我的博客' | '文章收藏' | '学习资料'
+export const primaryCategories: PrimaryCategory[] = [
+  '我的博客',
+  '文章收藏',
+  '学习资料',
+]
 
 export const myCategoryLabels: Record<string, string> = {
   accounting: '会计',
+  essays: '随笔',
+  readingnotes: '读书笔记',
+}
+
+export const studyCategoryLabels: Record<string, string> = {
   computer: '计算机',
   cpa: 'CPA',
-  essays: '随笔',
   finance: '金融',
-  readingnotes: '读书笔记',
 }
 
 export const mySubCategoryLabels: Record<string, Record<string, string>> = {
@@ -26,6 +33,7 @@ export const mySubCategoryLabels: Record<string, Record<string, string>> = {
   },
   computer: {
     MYSQL: 'MySQL',
+    计算机网络: '计算机网络',
   },
   finance: {
     bonds: '债券',
@@ -37,6 +45,8 @@ export const mySubCategoryLabels: Record<string, Record<string, string>> = {
 
 // 这些分类下的文章直接放在分类目录里，subCategory 实际是文件名
 export const flatCategoryDirs = ['accounting', 'readingnotes', 'essays']
+
+export const studyCategoryDirs = Object.keys(studyCategoryLabels)
 
 export const collectionCategoryLabels: Record<string, string> = {
   education: '教育',
@@ -51,7 +61,20 @@ export const collectionCategoryLabels: Record<string, string> = {
 }
 
 export function isCollected(blog: BlogType) {
-  return blog.tags?.includes(COLLECT_TAG) ?? false
+  return blog.section === '文章收藏' || (blog.tags?.includes(COLLECT_TAG) ?? false)
+}
+
+export function isStudyMaterial(blog: BlogType) {
+  return blog.section === '学习资料' || (
+    !isCollected(blog) && studyCategoryDirs.includes(blog.category ?? '')
+  )
+}
+
+export function blogPrimary(blog: BlogType): PrimaryCategory {
+  if (blog.section) return blog.section
+  if (isCollected(blog)) return '文章收藏'
+  if (isStudyMaterial(blog)) return '学习资料'
+  return '我的博客'
 }
 
 export function labelToDir(labels: Record<string, string>, label: string) {
@@ -72,9 +95,10 @@ export function categoryPath(blog: BlogType) {
     blog.subCategory && !flatCategoryDirs.includes(dir)
       ? blog.subCategory
       : undefined
+  const labels = isStudyMaterial(blog) ? studyCategoryLabels : myCategoryLabels
   return {
-    primary: '我的博客' as PrimaryCategory,
-    category: myCategoryLabels[dir] ?? dir,
+    primary: blogPrimary(blog),
+    category: labels[dir] ?? dir,
     sub: subDir ? (mySubCategoryLabels[dir]?.[subDir] ?? subDir) : undefined,
   }
 }

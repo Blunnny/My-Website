@@ -24,6 +24,15 @@ function Dot() {
   return <span className="text-muted-foreground/40">·</span>
 }
 
+function isHttpUrl(value: string) {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'http:' || url.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 function hostnameOf(url: string) {
   try {
     return new URL(url).hostname.replace(/^www\./, '')
@@ -148,15 +157,19 @@ export function BlogLayout({
               {isCollected(blog) && blog.source && (
                 <>
                   <Dot />
-                  <a
-                    href={blog.source}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title={blog.source}
-                    className="underline decoration-border underline-offset-2 transition-colors hover:text-primary hover:decoration-primary/50"
-                  >
-                    来源：{hostnameOf(blog.source)}
-                  </a>
+                  {isHttpUrl(blog.source) ? (
+                    <a
+                      href={blog.source}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={blog.source}
+                      className="underline decoration-border underline-offset-2 transition-colors hover:text-primary hover:decoration-primary/50"
+                    >
+                      来源：{hostnameOf(blog.source)}
+                    </a>
+                  ) : (
+                    <span>来源：{hostnameOf(blog.source)}</span>
+                  )}
                 </>
               )}
               {tags.length > 0 && (

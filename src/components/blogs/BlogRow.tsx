@@ -11,6 +11,15 @@ function hostnameOf(url: string) {
   }
 }
 
+function isHttpUrl(value: string) {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'http:' || url.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 function Dot() {
   return <span className="text-muted-foreground/40">·</span>
 }
@@ -64,15 +73,19 @@ export function BlogRow({
           {blog.source && (
             <span>
               来源：
-              <a
-                href={blog.source}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={blog.source}
-                className="relative z-10 underline decoration-border underline-offset-2 transition-colors hover:text-primary hover:decoration-primary/50"
-              >
-                {hostnameOf(blog.source)}
-              </a>
+              {isHttpUrl(blog.source) ? (
+                <a
+                  href={blog.source}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={blog.source}
+                  className="relative z-10 underline decoration-border underline-offset-2 transition-colors hover:text-primary hover:decoration-primary/50"
+                >
+                  {hostnameOf(blog.source)}
+                </a>
+              ) : (
+                <span className="relative z-10">{hostnameOf(blog.source)}</span>
+              )}
             </span>
           )}
         </div>

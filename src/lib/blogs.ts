@@ -3,6 +3,8 @@ import { promises as fs } from 'fs'
 import path from 'path'
 import matter from 'gray-matter'
 
+export type BlogSection = '我的博客' | '文章收藏' | '学习资料'
+
 export type BlogType = {
   title: string
   description: string
@@ -12,6 +14,7 @@ export type BlogType = {
   tags?: string[]
   content: string
   source?: string
+  section?: BlogSection
   category?: string
   subCategory?: string
   readingTime?: number
@@ -28,17 +31,41 @@ function estimateReadingMinutes(text: string) {
 
 const BLOG_DIR = path.join(process.cwd(), 'src/content/blog')
 
+const BLOG_SECTIONS: BlogSection[] = ['我的博客', '文章收藏', '学习资料']
+
+function normalizeBlogPath(blogFilename: string) {
+  return blogFilename.replace(/\\/g, '/')
+}
+
+function getSection(blogFilename: string): BlogSection | undefined {
+  const section = normalizeBlogPath(blogFilename).split('/')[0]
+  return BLOG_SECTIONS.includes(section as BlogSection)
+    ? (section as BlogSection)
+    : undefined
+}
+
 function getFileSlug(blogFilename: string) {
-  return blogFilename.replace(/\\/g, '/').replace(/\.mdx$/, '')
+  const parts = normalizeBlogPath(blogFilename).replace(/\.mdx$/, '').split('/')
+  const section = getSection(blogFilename)
+  const rest = section ? parts.slice(1) : parts
+  // 文章收藏原先放在 collect/ 下，访问路径继续沿用这一段
+  if (section === '文章收藏') return ['collect', ...rest].join('/')
+  return rest.join('/')
 }
 
 function getCategory(blogFilename: string) {
-  const parts = blogFilename.replace(/\\/g, '/').split('/')
-  return parts[0]
+  const parts = normalizeBlogPath(blogFilename).split('/')
+  const section = getSection(blogFilename)
+  if (section === '文章收藏') return 'collect'
+  return section ? parts[1] : parts[0]
 }
 
 function getSubCategory(blogFilename: string) {
-  const parts = blogFilename.replace(/\\/g, '/').split('/')
+  const parts = normalizeBlogPath(blogFilename).split('/')
+  const section = getSection(blogFilename)
+  // 文章收藏：文章收藏/教育分类/文件.mdx，分类名在第二段
+  if (section === '文章收藏') return parts[1]
+  if (section) return parts.length > 2 ? parts[2] : undefined
   return parts.length > 1 ? parts[1] : undefined
 }
 
@@ -62,15 +89,17 @@ async function getBlogEntries(): Promise<BlogEntry[]> {
       const dataAny = data as any
 
       const fileSlug = getFileSlug(blogFilename)
+      const section = getSection(blogFilename)
       const category = getCategory(blogFilename)
       const subCategory = getSubCategory(blogFilename)
 
       return {
         blog: {
+          ...dataAny,
           slug: fileSlug,
+          section,
           category,
           subCategory,
-          ...dataAny,
           readingTime: estimateReadingMinutes(content),
         },
         filePath: fullPath,

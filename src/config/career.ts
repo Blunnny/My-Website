@@ -1,7 +1,7 @@
 // career
 export type CareerItemType = {
   company: string
-  title: string
+  title?: string
   image?: string
   start: string
   end: string

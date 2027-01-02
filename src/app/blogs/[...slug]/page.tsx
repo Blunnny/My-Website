@@ -7,7 +7,7 @@ import {
   getAllBlogSlugs,
   type BlogType,
 } from '@/lib/blogs'
-import { isCollected } from '@/lib/blogCategories'
+import { blogPrimary } from '@/lib/blogCategories'
 import { getMDXContent } from '@/lib/mdx'
 import { BlogLayout } from '@/components/layout/BlogLayout'
 
@@ -19,15 +19,29 @@ interface Props {
   }
 }
 
+function decodeSlug(slug: string[] | string) {
+  const parts = Array.isArray(slug) ? slug : [slug]
+  return parts
+    .map((part) => {
+      try {
+        return decodeURIComponent(part)
+      } catch {
+        return part
+      }
+    })
+    .join('/')
+}
+
 export async function generateStaticParams() {
   const slugs = await getAllBlogSlugs()
   return slugs.map((slug) => ({
-    slug: slug.split('/'),
+    // output: export 会按请求路径匹配参数；中文路径需要编码后才能对上
+    slug: slug.split('/').map((part) => encodeURIComponent(part)),
   }))
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const slug = Array.isArray(params.slug) ? params.slug.join('/') : params.slug
+  const slug = decodeSlug(params.slug)
   const blog = await getBlogBySlug(slug)
   if (!blog) {
     return {}
@@ -40,7 +54,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function BlogPage({ params }: Props) {
-  const slug = Array.isArray(params.slug) ? params.slug.join('/') : params.slug
+  const slug = decodeSlug(params.slug)
   const blog = await getBlogBySlug(slug)
 
   if (!blog) {
@@ -49,9 +63,9 @@ export default async function BlogPage({ params }: Props) {
 
   const content = await getMDXContent(slug)
 
-  // 与列表同序（新→旧），只在同一类型（原创 / 收藏）内导航
+  // 与列表同序（新→旧），只在同一主分类内导航
   const siblings = (await getAllBlogs()).filter(
-    (item) => isCollected(item) === isCollected(blog),
+    (item) => blogPrimary(item) === blogPrimary(blog),
   )
   const index = siblings.findIndex((item) => item.slug === blog.slug)
   const toLink = (item?: BlogType) =>

@@ -1,0 +1,98 @@
+---
+title: '1.3 网络报头（Header）'
+description: '报头与载荷、多层封装与解封装，以及分层寻址和跨网段转发。'
+date: '2026-09-10'
+tags: ['计算机网络', 'CS168']
+---
+
+## 一、报头（Header）的本质与标准化
+
+- **报头与载荷的定义**：
+  - **报头 (Header)**：附着在数据包头部的控制元数据（Metadata），指导网络设施如何传输与处理该数据包（类比：信封上的地址信息）。
+  - **载荷 (Payload)**：真正需要传输的应用数据内容（类比：信封内部的信件）。
+
+**无报头：**
+
+![无报头的数据传输](/images/blog/computer/计算机网络/导论/1.3/Euncbl4fHoRjGexUbYtcVZdfnsg.png)
+
+**有报头：**
+
+![有报头的数据传输](/images/blog/computer/计算机网络/导论/1.3/NV5pbO4tzoefW4xHpNycddqpnRc.png)
+
+- **报头是网络 API（标准化的接口）**：
+  - 报头格式是全球所有设备（主机、路由器）必须共同遵守的契约。
+  - 报头设计一旦发布并部署，极难修改（需全球生态达成一致），因此标准化组织（如 IETF）通常需要多年时间来设计和审定报头规范。
+
+- **报头包含的关键信息**：
+  - **目的地址 (Destination Address)**：必备项，指示数据包发往何处。
+  - **源地址 (Source Address)**：极常用，允许接收方发送响应/回执。
+  - **校验和 (Checksum)**：用于检测数据在传输过程中是否发生位损坏（Corruption）。
+  - **长度 (Length)**：标记数据包的大小（适应变长数据传输）。
+
+## 二、多层封装与解封装机制
+
+- **封装 (Encapsulation - 自顶向下)**：
+  - 发送端数据在跨越各层时，每一层都会在其上添加该层专属的 Header。
+  - 下层协议将上层的“Header + Payload”整体视为自己这一层的 Payload。
+
+![封装过程 1](/images/blog/computer/计算机网络/导论/1.3/F43IbQ5zsoeYGKxodOecNIrOnzg.png)
+
+![封装过程 2](/images/blog/computer/计算机网络/导论/1.3/XVDgbXz9Toqy1lxFsRXcjAkYndd.png)
+
+![封装过程 3](/images/blog/computer/计算机网络/导论/1.3/AFyNbTMZGoijEOxvNWrcu99lnWc.png)
+
+- **解封装 (Decapsulation - 自底向上)**：
+  - 接收端收到数据后，自底向上逐层剥离 Header，提取上层 Payload。
+
+![解封装过程 1](/images/blog/computer/计算机网络/导论/1.3/Dd45bIKxWoYTnEx2YQMcpFGYnAc.png)
+
+![解封装过程 2](/images/blog/computer/计算机网络/导论/1.3/QfvKbaaMTotmr6xPuUpcbiujnne.png)
+
+![解封装过程 3](/images/blog/computer/计算机网络/导论/1.3/NMoEb69qfoIejEx2L8wcvebXn9d.png)
+
+- **对等层通信（Peer-to-Peer Communication）**：
+  - 第 $N$ 层的 Header 仅由发送方第 $N$ 层写入，并由接收方第 $N$ 层读取解析。
+  - 协议是特定层级对等体之间的共同语言，中间层及上/下层无需理解其内部细节。
+
+![对等层通信](/images/blog/computer/计算机网络/导论/1.3/XjdkbksXoonrrTxS4Lvcnj5pnFc.png)
+
+## 三、分层寻址与命名（Addressing & Naming）
+
+不同层级采用与其作用域相匹配的寻址体系：
+
+| 层次 | 地址类型 | 典型示例 | 特点与作用 |
+| --- | --- | --- | --- |
+| Layer 7 (应用层) | 域名 (Domain Name) | [www.google.com](https://www.google.com) | 人类可读，逻辑抽象 |
+| Layer 3 (网络层) | IP 地址 | 74.124.56.2 | 机器可读，逻辑地址（编码了网络位置信息，设备移动时可能改变） |
+| Layer 2 (链路层) | MAC 地址 | 00:1A:2B:3C:4D:5E | 局域网物理/硬件地址（烧录在网卡中，通常固定不变） |
+
+## 四、端系统 vs 路由器的分层差异
+
+互联网设备在协议栈实现深度上存在本质区别：
+
+![端系统与路由器的协议栈差异](/images/blog/computer/计算机网络/导论/1.3/QxsobUWZVo5exixomG6cDB74n9d.png)
+
+- **端系统 (End Hosts - 电脑/手机/服务器)**：
+  - **实现 1~7 全层协议栈**。既要处理物理信号传输，也要解析传输层可靠性和应用层数据。
+
+- **路由器/交换机 (Routers/Switches)**：
+  - **仅实现 1~3 层协议栈**。
+  - 路由器不运行浏览器或应用程序（无需 Layer 7），也不处理端到端的可靠性与重传（Layer 3 是 Best-Effort 模型，无需 Layer 4）。
+
+## 五、数据包跨网段传输的全流程（Hop-by-Hop）
+
+数据包在经由路由器多跳转发时，各层 Header 的变化规律如下：
+
+1. **发送端打包**：Host A 将数据自顶向下封装 Layer 7, 4, 3, 2, 1 报头后发送。
+
+2. **路由器逐跳处理（Hop-by-Hop）**：
+   - **拆包到 Layer 3**：路由器接收物理信号，解封装 L1/L2 报头，提取 **L3 Header**。
+   - **路由决策**：路由器读取 L3 Header 中的目的 IP 地址，查表决定下一跳（Next Hop）路径。
+   - **重新封装 L1/L2**：根据下一跳链路的实际介质类型（如从有线 Ethernet 变成无线 Wi-Fi），**重新生成并挂载新的 L2/L1 报头**。
+
+3. **关键结论**：
+   - **L1 / L2 报头是“逐跳改变”的**：每经过一个网段/路由器就会被解封装并重新生成。
+   - **L3 报头是“全局传递”的**：在整个传输过程中保持不变（除 TTL 等字段更新外），供沿途所有路由器读取。
+   - **L4 / L7 报头是“端到端透明”的**：中间路由器完全不感知、不读取。
+
+![跨网段传输中各层报头的变化](/images/blog/computer/计算机网络/导论/1.3/EcWnbVSqmoOUaRxDKbVcgt2vnwe.png)

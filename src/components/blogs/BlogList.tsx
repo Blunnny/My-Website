@@ -10,6 +10,7 @@ import { BlogRows } from './BlogRow'
 import { Pagination } from './Pagination'
 import {
   ALL,
+  blogPrimary,
   collectionCategoryLabels,
   flatCategoryDirs,
   isCollected,
@@ -17,6 +18,7 @@ import {
   myCategoryLabels,
   mySubCategoryLabels,
   primaryCategories,
+  studyCategoryLabels,
   type PrimaryCategory,
 } from '@/lib/blogCategories'
 
@@ -27,6 +29,17 @@ type Option = { label: string; dir: string; count: number }
 
 function saveScrollPosition() {
   sessionStorage.setItem(SCROLL_KEY, window.scrollY.toString())
+}
+
+function resolvePrimary(
+  rawPrimary: string | null,
+  category: string,
+): PrimaryCategory {
+  const movedToStudy =
+    category !== ALL && Object.values(studyCategoryLabels).includes(category)
+  if (rawPrimary === '文章收藏') return '文章收藏'
+  if (rawPrimary === '学习资料' || movedToStudy) return '学习资料'
+  return '我的博客'
 }
 
 function optionsOf(
@@ -50,12 +63,20 @@ function BlogListContent({ initialBlogs }: { initialBlogs: BlogType[] }) {
   const listRef = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
 
-  const primary: PrimaryCategory =
-    searchParams.get('primaryCategory') === '文章收藏' ? '文章收藏' : '我的博客'
   const category = searchParams.get('category') || ALL
+  const rawPrimary = searchParams.get('primaryCategory')
+  const primary = resolvePrimary(rawPrimary, category)
   const subCategory = searchParams.get('subCategory') || ALL
   const currentPage = Math.max(1, Number(searchParams.get('page')) || 1)
   const keyword = query.trim().toLowerCase()
+
+  useEffect(() => {
+    if (rawPrimary === '我的博客' && primary === '学习资料') {
+      const params = new URLSearchParams(searchParams.toString())
+      params.set('primaryCategory', '学习资料')
+      router.replace(`/blogs?${params.toString()}`, { scroll: false })
+    }
+  }, [rawPrimary, primary, searchParams, router])
 
   useEffect(() => {
     const saved = sessionStorage.getItem(SCROLL_KEY)
@@ -68,35 +89,47 @@ function BlogListContent({ initialBlogs }: { initialBlogs: BlogType[] }) {
   }, [])
 
   const myBlogs = useMemo(
-    () => initialBlogs.filter((blog) => !isCollected(blog)),
+    () => initialBlogs.filter((blog) => blogPrimary(blog) === '我的博客'),
+    [initialBlogs],
+  )
+  const studyBlogs = useMemo(
+    () => initialBlogs.filter((blog) => blogPrimary(blog) === '学习资料'),
     [initialBlogs],
   )
   const collectedBlogs = useMemo(
     () => initialBlogs.filter(isCollected),
     [initialBlogs],
   )
-  const pool = primary === '我的博客' ? myBlogs : collectedBlogs
+  const pool =
+    primary === '我的博客'
+      ? myBlogs
+      : primary === '学习资料'
+        ? studyBlogs
+        : collectedBlogs
+  const categoryLabels =
+    primary === '学习资料'
+      ? studyCategoryLabels
+      : primary === '文章收藏'
+        ? collectionCategoryLabels
+        : myCategoryLabels
 
   const categoryOptions =
-    primary === '我的博客'
-      ? optionsOf(myBlogs, (b) => b.category, myCategoryLabels)
-      : optionsOf(
+    primary === '文章收藏'
+      ? optionsOf(
           collectedBlogs,
-          (b) => (b.category ? b.subCategory : undefined),
+          (b) => b.subCategory,
           collectionCategoryLabels,
         )
+      : optionsOf(pool, (b) => b.category, categoryLabels)
 
-  const activeDir =
-    primary === '我的博客'
-      ? labelToDir(myCategoryLabels, category)
-      : labelToDir(collectionCategoryLabels, category)
+  const activeDir = labelToDir(categoryLabels, category)
 
   const childOptions =
-    primary === '我的博客' &&
+    primary !== '文章收藏' &&
     category !== ALL &&
     !flatCategoryDirs.includes(activeDir)
       ? optionsOf(
-          myBlogs.filter((b) => b.category === activeDir),
+          pool.filter((b) => b.category === activeDir),
           (b) => b.subCategory,
           mySubCategoryLabels[activeDir] ?? {},
         )
@@ -151,7 +184,7 @@ function BlogListContent({ initialBlogs }: { initialBlogs: BlogType[] }) {
     const params = new URLSearchParams()
     params.set('primaryCategory', p)
     params.set('category', c)
-    if (p === '我的博客' && c !== ALL) params.set('subCategory', s)
+    if (p !== '文章收藏' && c !== ALL) params.set('subCategory', s)
     params.set('page', String(next.page ?? 1))
     return `/blogs?${params.toString()}`
   }
@@ -174,6 +207,12 @@ function BlogListContent({ initialBlogs }: { initialBlogs: BlogType[] }) {
         >
           {primaryCategories.map((item) => {
             const active = !keyword && primary === item
+            const count =
+              item === '我的博客'
+                ? myBlogs.length
+                : item === '学习资料'
+                  ? studyBlogs.length
+                  : collectedBlogs.length
             return (
               <button
                 key={item}
@@ -185,7 +224,7 @@ function BlogListContent({ initialBlogs }: { initialBlogs: BlogType[] }) {
                   go(hrefFor({ primary: item, category: ALL }))
                 }}
                 className={cn(
-                  'rounded-full px-4 py-1.5 text-sm transition-all duration-200',
+                  'rounded-full px-3 py-1.5 text-sm transition-all duration-200 sm:px-4',
                   active
                     ? 'bg-background font-medium text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground',
@@ -193,7 +232,7 @@ function BlogListContent({ initialBlogs }: { initialBlogs: BlogType[] }) {
               >
                 {item}
                 <span className="ml-1.5 text-xs tabular-nums opacity-60">
-                  {(item === '我的博客' ? myBlogs : collectedBlogs).length}
+                  {count}
                 </span>
               </button>
             )

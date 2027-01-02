@@ -1824,7 +1824,7 @@ export default function BooksMoviesMusicPage() {
         <header className="mb-14 max-w-3xl">
           <p className="section-kicker">Archive</p>
           <h1 className="mt-4 text-3xl font-semibold tracking-tight text-foreground sm:text-5xl sm:leading-[1.15]">
-            图书、电影、电视剧与音乐
+            书影音
           </h1>
           <p className="section-lead mt-5">
             且将新火试新茶，诗酒趁年华。
